@@ -223,6 +223,8 @@ bool machines_get(u32 which, cluster_machine *info){
 		.state = m->quiet ? cluster_quiet : (m->up ? cluster_here : cluster_new),
 		.arch = m->arch,
 		.silence = now() - m->heard,
+		// (programs are only for one kind of machine)
+		.host = (m->cap.id != 0 && m->arch == CLUSTER_ARCH_OURS) ? m->ours : 0,
 	};
 	return true;
 }

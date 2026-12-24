@@ -24,7 +24,7 @@
 
 #define CLUSTER_PORT 7373
 #define CLUSTER_MAGIC 0x534F4642 // "BFOS"
-#define CLUSTER_VERSION 2
+#define CLUSTER_VERSION 3
 
 typedef struct hello_session_s {
 	u32 to; // whose machine this is for
