@@ -13,17 +13,6 @@
 
 #include "cluster.h"
 
-struct machine {
-	struct machine *next;
-	u32 id;
-	u32 ip;
-	u32 arch;
-	u32 ours, theirs; // the session's numbers
-	bool up; // do we both know them ?
-	bool quiet;
-	u64 heard; // when they last said something
-};
-
 static struct machine *machines = NULL;
 static size_t machine_count = 0;
 static u32 our_id = 0;
@@ -32,7 +21,7 @@ static u32 last_session;
 #define IP_FORMAT "%u.%u.%u.%u"
 #define IP_PARTS(IP) (unsigned)((IP) >> 24), (unsigned)((IP) >> 16 & 0xFF), (unsigned)((IP) >> 8 & 0xFF), (unsigned)((IP) & 0xFF)
 
-static u64 now(void){
+u64 now(void){
 	u64 time = 0;
 	get_time(&time);
 	return time;
@@ -55,8 +44,8 @@ static u32 choose_number(void){
 }
 
 static u32 new_session(void){
-	if(++last_session == 0){
-		last_session++; // (0 is for none)
+	if(++last_session == 0 || last_session >= 0xFFFFFFFE){
+		last_session = 1; // (0 is for none, and the kernel doesn't allow those)
 	}
 	return last_session;
 }
@@ -72,6 +61,10 @@ bool machines_init(void){
 	return true;
 }
 
+struct machine *machines_next(struct machine *m){
+	return (m == NULL) ? machines : m->next;
+}
+
 static struct machine *find(u32 id){
 	struct machine *m = machines;
 	while(m != NULL && m->id != id){
@@ -80,13 +73,18 @@ static struct machine *find(u32 id){
 	return m;
 }
 
-// What we did for each other is over. (TODO: tell whoever that matters to)
+// What we did for each other is over
 static void session_ended(struct machine *m, const char *why){
 	if(m->up){
 		printf("CLUSTER: machine %08x %s\n", (unsigned)m->id, why);
+		m->up = false;
+		link_end(m);
 	}
-	m->up = false;
 	m->ours = new_session();
+}
+
+void machines_give_up(struct machine *m, const char *why){
+	session_ended(m, why);
 }
 
 static void forget(struct machine *m){
@@ -99,16 +97,17 @@ static void forget(struct machine *m){
 	machine_count--;
 }
 
-bool machines_say_hello(u16 port){
+void machines_say_hello(void){
 	static union {
 		hello h;
 		u8 space[NET_UDP_WHOLE];
 	} p;
-	p.h = (hello){ .magic = CLUSTER_MAGIC, .version = CLUSTER_VERSION, .arch = CLUSTER_ARCH_OURS, .id = our_id };
+	p.h = (hello){ .magic = CLUSTER_MAGIC, .version = CLUSTER_VERSION, .arch = CLUSTER_ARCH_OURS, .id = our_id,
+		.can_link = (link_cap().id != 0) };
 	for(const struct machine *m = machines; m != NULL; m = m->next){
 		p.h.sessions[p.h.count++] = (hello_session){ .to = m->id, .ours = m->ours, .theirs = m->theirs };
 	}
-	return udp_send(port, NET_IP_EVERYONE, CLUSTER_PORT, &p, sizeof(hello) + p.h.count * sizeof(hello_session));
+	packet_send(NET_IP_EVERYONE, &p, sizeof(hello) + p.h.count * sizeof(hello_session)); // (or it's for later)
 }
 
 // Is this one of our own addresses ? (If two of our cards are on the same network, we hear ourselves)
@@ -162,6 +161,7 @@ void machines_heard(const hello *h, size_t size, u32 ip){
 	}
 	m->heard = now();
 	m->arch = h->arch;
+	m->can_link = h->can_link;
 	hello_session s = { 0 }; // (it's 0s if they haven't heard from us, or have given up on us)
 	for(u32 i = 0; i < h->count; i++){
 		if(h->sessions[i].to == our_id){
@@ -175,6 +175,7 @@ void machines_heard(const hello *h, size_t size, u32 ip){
 	if(!m->up && s.ours != 0 && s.theirs == m->ours){
 		m->up = true;
 		printf("CLUSTER: found machine %08x at " IP_FORMAT "\n", (unsigned)m->id, IP_PARTS(m->ip));
+		link_start(m);
 	}
 }
 

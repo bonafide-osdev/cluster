@@ -1,5 +1,5 @@
 MODULE_NAME = cluster
-C_CODE = main.c machines.c
+C_CODE = main.c machines.c packet.c link.c programs.c
 ASM_CODE =
 CLEAN =
 ALL_TARGETS =
