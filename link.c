@@ -60,6 +60,7 @@ void link_start(struct machine *m){
 void link_end(struct machine *m){
 	if(m->cap.id != 0){
 		net_machine_gone(m->ours);
+		programs_machine_gone(m);
 		cap_destroy(m->cap);
 		m->cap.id = 0;
 	}

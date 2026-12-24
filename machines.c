@@ -65,12 +65,24 @@ struct machine *machines_next(struct machine *m){
 	return (m == NULL) ? machines : m->next;
 }
 
-static struct machine *find(u32 id){
+struct machine *machines_find_id(u32 id){
 	struct machine *m = machines;
 	while(m != NULL && m->id != id){
 		m = m->next;
 	}
 	return m;
+}
+
+struct machine *machines_find_cap(cap_id cap){
+	struct machine *m = machines;
+	while(m != NULL && m->cap.id != cap.id){
+		m = m->next;
+	}
+	return m;
+}
+
+bool machines_is_us(u32 id){
+	return our_id != 0 && id == our_id;
 }
 
 // What we did for each other is over
@@ -150,7 +162,7 @@ void machines_heard(const hello *h, size_t size, u32 ip){
 		printf("CLUSTER: another machine has the same id, so this is machine %08x now\n", (unsigned)our_id);
 		return;
 	}
-	struct machine *m = find(h->id);
+	struct machine *m = machines_find_id(h->id);
 	if(m == NULL && (m = add(h->id, ip)) == NULL){
 		return;
 	}

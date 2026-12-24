@@ -110,7 +110,10 @@ void machines_say_hello(void);
 void machines_heard(const hello *h, size_t size, u32 ip);
 void machines_check(void); // has anyone been quiet for too long ?
 bool machines_get(u32 which, cluster_machine *info); // (0 is us)
+bool machines_is_us(u32 id);
 struct machine *machines_next(struct machine *m); // (NULL: get the first)
+struct machine *machines_find_id(u32 id);
+struct machine *machines_find_cap(cap_id cap);
 // Something's wrong, so what we did for each other is over
 void machines_give_up(struct machine *m, const char *why);
 u64 now(void);
@@ -134,7 +137,12 @@ void link_end(struct machine *m); // and it's gone
 void link_heard(const data_packet *d, size_t size);
 void link_check(void); // send what it's time to
 
-// programs.c: what programs ask us. (cap came with it. 0: there wasn't one)
+// programs.c: what programs ask us, and what clusters ask each other: that's a cluster_name with
+// CLUSTER_CONNECT, and this is the answer
+#define CLUSTER_CONNECTED 0xC1CD
+// (cap came with it. 0: there wasn't one)
 void programs_message(cap_id from, const void *message, size_t size, cap_id cap);
+void programs_gone(cap_id program);
+void programs_machine_gone(const struct machine *m);
 
 #endif

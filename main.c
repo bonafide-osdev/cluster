@@ -52,8 +52,8 @@ static bool next_message(bool block){
 		}
 	}else if(size >= sizeof(p.header)){
 		programs_message(from, &p, size, cap);
-	}else if(size == 0){
-		cap_destroy(from); // (it's gone)
+	}else if(size == 0 && machines_find_cap(from) == NULL){
+		programs_gone(from);
 	}
 	return true;
 }
