@@ -69,16 +69,18 @@ static bool add_offer(cap_id from, const char *name){
 static cap_id connect(const char *name, u32 machine){
 	const struct offer *o = find_offer(name);
 	cap_id caps[2];
-	if(o == NULL || !create_cap(o->program, caps)){
+	// (both ends are ours at first. If the program made one, we could have to wait: it can be on another
+	// machine itself, which nothing can talk to while we do)
+	if(o == NULL || !create_cap((cap_id){ 0 }, caps)){
 		return (cap_id){ 0 };
 	}
 	cluster_client c = {
 		.header = { CLUSTER_CLIENT, sizeof(c) - sizeof(net_packet) },
 		.machine = machine,
-		.cap = caps[1],
 	};
-	if(!ipc_reply(o->program, &c, sizeof(c), NULL, 0)){
+	if(!ipc_reply(o->program, &c, sizeof(c), &caps[1], 1)){
 		cap_destroy(caps[0]);
+		cap_destroy(caps[1]);
 		return (cap_id){ 0 };
 	}
 	return caps[0];

@@ -148,14 +148,14 @@ int main(void){
 	printf("CLUSTERTEST: ready\n");
 	while(1){
 		cluster_client c;
-		cap_id from = cluster;
-		const size_t size = ipc_recv(&from, &c, sizeof(c), NULL, 0, true);
+		cap_id from = cluster, client;
+		const size_t size = ipc_recv(&from, &c, sizeof(c), &client, 1, true);
 		if(size == 0){
 			printf("CLUSTERTEST: cluster is gone\n");
 			return 1;
-		}else if(size == sizeof(c) && c.header.type == CLUSTER_CLIENT && !start(c.cap)){
+		}else if(size == sizeof(c) && c.header.type == CLUSTER_CLIENT && client.id != 0 && !start(client)){
 			printf("CLUSTERTEST: couldn't start a thread\n");
-			cap_destroy(c.cap);
+			cap_destroy(client);
 		}
 	}
 }
