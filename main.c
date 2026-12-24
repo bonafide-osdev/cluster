@@ -35,13 +35,16 @@ static void check_programs(void){
 	while(1){
 		cap_id from = { CAP_ALL };
 		const size_t size = ipc_recv(&from, &p, sizeof(p), NULL, 0, false);
-		if(size == 0 && from.id == CAP_ALL){
-			return;
+		if(size == 0){
+			if(from.id == CAP_ALL){
+				return;
+			}
+			cap_destroy(from); // (it's gone, but its cap is ours to free)
 		}else if(size == sizeof(p.ask) && p.header.type == CLUSTER_MACHINE){
 			answer(from, &p.ask);
-		}else if(size != 0 && !(from.id == auth_get_cap().id && p.header.type == AUTH_SERVICE_CAP)){
+		}else if(from.id != auth_get_cap().id || p.header.type != AUTH_SERVICE_CAP){
 			printf("CLUSTER: unknown request 0x%x (%u bytes)\n", (unsigned)p.header.type, (unsigned)size);
-		} // (or it's a program that's gone, or that can talk to us now)
+		} // (or it's a program that can talk to us now)
 	}
 }
 
