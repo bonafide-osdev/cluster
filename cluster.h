@@ -61,7 +61,8 @@ typedef struct data_packet_s {
 } data_packet;
 
 #define DATA_MAX (NET_UDP_WHOLE - sizeof(data_packet)) // (bigger ones are split up, and more of those are lost)
-#define WINDOW 16 // the most packets that can be sent before the other machine says that it has the first
+#define WINDOW 8 // the most packets that can be sent before the other machine says that it has the first (more could be
+// too many for net there, which has 16 KB of them waiting at most)
 
 // These are in 100ths of a second
 #define HELLO_EVERY 200
