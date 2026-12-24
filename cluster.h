@@ -38,7 +38,7 @@ typedef struct hello_s {
 	hello_session sessions[];
 } hello;
 
-#define HELLO_SESSIONS_MAX ((NET_UDP_MAX - sizeof(hello)) / sizeof(hello_session))
+#define HELLO_SESSIONS_MAX ((NET_UDP_WHOLE - sizeof(hello)) / sizeof(hello_session))
 
 // These are in 100ths of a second
 #define HELLO_EVERY 200

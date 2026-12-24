@@ -102,7 +102,7 @@ static void forget(struct machine *m){
 bool machines_say_hello(u16 port){
 	static union {
 		hello h;
-		u8 space[NET_UDP_MAX];
+		u8 space[NET_UDP_WHOLE];
 	} p;
 	p.h = (hello){ .magic = CLUSTER_MAGIC, .version = CLUSTER_VERSION, .arch = CLUSTER_ARCH_OURS, .id = our_id };
 	for(const struct machine *m = machines; m != NULL; m = m->next){
