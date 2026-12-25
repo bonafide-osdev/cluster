@@ -112,6 +112,7 @@ void machines_heard(const hello *h, size_t size, u32 ip);
 void machines_check(void); // has anyone been quiet for too long ?
 bool machines_get(u32 which, cluster_machine *info); // (0 is us)
 bool machines_is_us(u32 id);
+u32 machines_our_id(void);
 struct machine *machines_next(struct machine *m); // (NULL: get the first)
 struct machine *machines_find_id(u32 id);
 struct machine *machines_find_cap(cap_id cap);

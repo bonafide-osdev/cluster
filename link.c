@@ -51,7 +51,7 @@ void link_start(struct machine *m){
 		return;
 	}
 	m->in = malloc(IN_MAX);
-	m->cap = (m->in != NULL) ? net_machine_up(m->ours) : (cap_id){ 0 };
+	m->cap = (m->in != NULL) ? net_machine_up(m->ours, m->id, machines_our_id()) : (cap_id){ 0 };
 	if(m->cap.id == 0){
 		machines_give_up(m, "can't be connected to our kernel"); // (and try again)
 	}

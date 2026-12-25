@@ -81,6 +81,10 @@ struct machine *machines_find_cap(cap_id cap){
 	return m;
 }
 
+u32 machines_our_id(void){
+	return our_id;
+}
+
 bool machines_is_us(u32 id){
 	return our_id != 0 && id == our_id;
 }
