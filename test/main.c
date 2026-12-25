@@ -86,9 +86,9 @@ static bool connect(cap_id cluster, struct other *o){
 }
 
 // Find the others. Returns how many there are
-static size_t find_others(cap_id cluster, struct other *others, size_t max){
+static size_t find_others(cap_id cluster, u32 *us, struct other *others, size_t max){
 	size_t found = 0;
-	for(u32 i = 1; found < max; i++){
+	for(u32 i = 0; found < max; i++){
 		union {
 			cluster_ask ask;
 			cluster_answer answer;
@@ -97,6 +97,10 @@ static size_t find_others(cap_id cluster, struct other *others, size_t max){
 		if(!ipc_reply(cluster, &m, sizeof(m.ask), NULL, 0) || ipc_recv(&from, &m, sizeof(m), NULL, 0, true) != sizeof(m.answer)
 				|| !m.answer.ok){
 			break;
+		}
+		if(i == 0){
+			*us = m.answer.machine.id;
+			continue;
 		}
 		others[found].machine = m.answer.machine.id;
 		if(connect(cluster, &others[found])){
@@ -109,16 +113,18 @@ static size_t find_others(cap_id cluster, struct other *others, size_t max){
 static int do_tests(cap_id cluster){
 	struct other others[PARTS - 1];
 	cap_id caps[PARTS - 1];
-	const size_t count = find_others(cluster, others, PARTS - 1);
+	u32 machines[PARTS] = { 0 };
+	const size_t count = find_others(cluster, &machines[0], others, PARTS - 1);
 	if(count == 0){
 		printf("CLUSTERTEST: there are no others\n");
 		return 1;
 	}
 	for(size_t i = 0; i < count; i++){
 		caps[i] = others[i].cap;
+		machines[i + 1] = others[i].machine;
 	}
 	printf("CLUSTERTEST: testing with %u other machines\n", (unsigned)count);
-	const int wrong = tests_run(caps, count);
+	const int wrong = tests_run(caps, machines, count);
 	printf("CLUSTERTEST: finished, %d tests failed\n", wrong);
 	while(!connect(cluster, &others[0])){
 		thread_sleep(1000);

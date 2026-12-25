@@ -13,6 +13,7 @@
 static places ours;
 static cap_id parts[PARTS]; // (0 is us)
 static size_t part_count;
+static u32 ids[PARTS]; // which machine each of them is on
 static cap_id came; // the cap that came with the last answer
 
 static bool failed; // (then the rest of that test isn't done)
@@ -412,13 +413,13 @@ static int run_all(void){
 	return wrong_count;
 }
 
-// The programs are all being moved, at any time. (Ours isn't ever still, so this is mostly with threads that are waiting)
+// The programs are all being moved, at any time
 static int run_moving(void){
 	int wrong_count = 0;
 	failed = false;
 	test_name = "moving";
 	for(size_t i = 0; i < part_count; i++){
-		DO(i, .type = step_move, .count = 1);
+		DO(i, .type = step_move, .count = 1, .first = ids[i], .place = ids[(i + 1) % PARTS], .size = ids[(i + 2) % PARTS]);
 	}
 	wrong_count += failed ? 1 : run_all();
 	failed = false;
@@ -430,17 +431,20 @@ static int run_moving(void){
 		}else if(start_with(i, s, (cap_id){ 0 })){
 			s = finish_any(i);
 		}
-		printf("CLUSTERTEST: part %u was moved %u times, and couldn't be %u times\n", (unsigned)i, (unsigned)s.count, (unsigned)s.first);
-		if(!s.ok || s.count == 0){
+		printf("CLUSTERTEST: part %u was moved %u times (%u to another machine), and couldn't be %u times\n",
+			(unsigned)i, (unsigned)s.count, (unsigned)s.place, (unsigned)s.first);
+		if(!s.ok || s.count == 0 || s.place == 0){
 			wrong("it wasn't moved", i, &s);
 		}
 	}
 	return wrong_count + failed;
 }
 
-int tests_run(const cap_id *others, size_t count){
+int tests_run(const cap_id *others, const u32 *machines, size_t count){
 	part_count = 1;
+	ids[0] = machines[0];
 	for(size_t i = 0; i < count && part_count < PARTS; i++){
+		ids[part_count] = machines[i + 1];
 		parts[part_count++] = others[i];
 	}
 	int wrong_count = run_all();

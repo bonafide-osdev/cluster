@@ -3,8 +3,9 @@
 // is copyright 2008 ScottNZ LTD, ALL RIGHTS RESERVED
 // this code is covered by the BGL (BFOS Global License)
 
-// Keep moving this program
+// Keep moving this program, whatever its other threads are doing
 
+#include "stdio.h"
 #include "stdlib.h"
 #include "sys/os.h"
 #include "extra/threads.h"
@@ -17,44 +18,72 @@
 
 static volatile bool moving, stopped = true;
 static u32 moves, not_moves, others; // (others: for any other reason than that something was busy)
+static u32 machines[3]; // (the first is ours)
+static u32 away; // how many of the moves were to another machine
 
 bool can_move(void){
 	return process_move(US, NOBODY) == MOVE_NO_MACHINE;
 }
 
+static bool move(u32 machine){
+	const u32 got = process_move(US, machine);
+	if(got == MOVE_DONE){
+		moves++;
+	}else if(got == MOVE_BUSY || got == MOVE_SILENT){
+		not_moves++;
+	}else{
+		printf("CLUSTERTEST: moving to machine %08x said %u\n", (unsigned)machine, (unsigned)got);
+		others++;
+	}
+	return got == MOVE_DONE;
+}
+
 static void keep_moving(void *unused){
 	(void)unused;
+	u32 at = 0;
 	while(moving){
-		const u32 got = process_move(US, HERE);
-		if(got == MOVE_DONE){
-			moves++;
-		}else if(got == MOVE_BUSY || got == MOVE_SILENT){
-			not_moves++;
-		}else{
-			others++;
+		// (that takes a second or two, so it isn't done as often)
+		const u32 to = (rand() % 3 == 0) ? (u32)rand() % 3 : at;
+		if(to == at || machines[to] == 0){
+			move(HERE);
+		}else if(move(machines[to])){
+			at = to;
+			away++;
 		}
 		thread_sleep(rand() % 8 * 10);
 	}
+	for(int tries = 0; at != 0 && tries < 200; tries++){
+		if(move(machines[0])){
+			at = 0;
+		}
+		thread_sleep(rand() % 8 * 10);
+	}
+	others += (at != 0);
 	stopped = true;
 }
 
-bool move_start(void){
+bool move_start(const u32 ids[3]){
 	if(!stopped){
 		return false;
 	}
-	moves = not_moves = others = 0;
+	for(int i = 0; i < 3; i++){
+		machines[i] = ids[i];
+	}
+	moves = away = not_moves = others = 0;
+	srand(ids[0]); // (so that they don't all do the same)
 	moving = true;
 	stopped = false;
 	stopped = (create_thread(keep_moving, NULL, 0x4000).id == 0);
 	return !stopped;
 }
 
-bool move_stop(u32 *moved, u32 *refused){
+bool move_stop(u32 *moved, u32 *to_others, u32 *refused){
 	moving = false;
 	while(!stopped){
 		thread_sleep(10);
 	}
 	*moved = moves;
+	*to_others = away;
 	*refused = not_moves;
 	return others == 0;
 }
