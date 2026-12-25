@@ -382,27 +382,71 @@ static void test_both_waiting(void){
 	test_both(3);
 }
 
-int tests_run(const cap_id *others, size_t count){
+static const struct {
+	const char *name;
+	void (*test)(void);
+	size_t parts; // how many machines it needs
+} tests[] = {
+	{ "there and back", test_echo, 2 },
+	{ "big messages", test_big, 2 },
+	{ "order", test_order, 2 },
+	{ "no room", test_full, 2 },
+	{ "a cap with messages waiting", test_waiting, 2 },
+	{ "caps in messages", test_give, 2 },
+	{ "both ends", test_both_empty, 2 },
+	{ "both ends, with messages waiting", test_both_waiting, 2 },
+	{ "create_cap", test_create, 2 },
+	{ "swapping ends", test_swap, 2 },
+	{ "a cap meeting a message", test_meet, 2 },
+	{ "many connections", test_many, 2 },
+	{ "three machines", test_three, 3 },
+};
+
+static int run_all(void){
 	int wrong_count = 0;
+	for(size_t i = 0; i < sizeof(tests) / sizeof(*tests); i++){
+		if(part_count >= tests[i].parts){
+			wrong_count += run(tests[i].name, tests[i].test);
+		}
+	}
+	return wrong_count;
+}
+
+// The programs are all being moved, at any time. (Ours isn't ever still, so this is mostly with threads that are waiting)
+static int run_moving(void){
+	int wrong_count = 0;
+	failed = false;
+	test_name = "moving";
+	for(size_t i = 0; i < part_count; i++){
+		DO(i, .type = step_move, .count = 1);
+	}
+	wrong_count += failed ? 1 : run_all();
+	failed = false;
+	test_name = "moving";
+	for(size_t i = 0; i < part_count; i++){
+		step s = { .type = step_move };
+		if(i == 0){
+			step_do(&ours, &s, &came);
+		}else if(start_with(i, s, (cap_id){ 0 })){
+			s = finish_any(i);
+		}
+		printf("CLUSTERTEST: part %u was moved %u times, and couldn't be %u times\n", (unsigned)i, (unsigned)s.count, (unsigned)s.first);
+		if(!s.ok || s.count == 0){
+			wrong("it wasn't moved", i, &s);
+		}
+	}
+	return wrong_count + failed;
+}
+
+int tests_run(const cap_id *others, size_t count){
 	part_count = 1;
 	for(size_t i = 0; i < count && part_count < PARTS; i++){
 		parts[part_count++] = others[i];
 	}
-	wrong_count += run("there and back", test_echo);
-	wrong_count += run("big messages", test_big);
-	wrong_count += run("order", test_order);
-	wrong_count += run("no room", test_full);
-	wrong_count += run("a cap with messages waiting", test_waiting);
-	wrong_count += run("caps in messages", test_give);
-	wrong_count += run("both ends", test_both_empty);
-	wrong_count += run("both ends, with messages waiting", test_both_waiting);
-	wrong_count += run("create_cap", test_create);
-	wrong_count += run("swapping ends", test_swap);
-	wrong_count += run("a cap meeting a message", test_meet);
-	wrong_count += run("many connections", test_many);
-	if(part_count > 2){
-		wrong_count += run("three machines", test_three);
+	int wrong_count = run_all();
+	if(can_move()){
+		printf("CLUSTERTEST: again, while they're all being moved\n");
+		wrong_count += run_moving();
 	}
-	wrong_count += run("the other program ending", test_die);
-	return wrong_count;
+	return wrong_count + run("the other program ending", test_die);
 }

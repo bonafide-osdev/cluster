@@ -29,6 +29,8 @@ enum step_type {
 	step_close, // destroy place
 	step_gone, // wait for its other end to be gone
 	step_sleep, // for count ms
+	step_move, // keep moving this program (to the same machine, which holds all of its connections), or stop if count is 0.
+	           // Then count is how many times it was, and first is how many times it couldn't be
 	step_die // stop this program
 };
 
@@ -52,6 +54,11 @@ typedef struct places_s {
 
 // do.c: do a step. cap is what came with it, and what goes back
 void step_do(places *p, step *s, cap_id *cap);
+
+// move.c: do step_move
+bool move_start(void);
+bool move_stop(u32 *moved, u32 *refused);
+bool can_move(void); // can this kernel ?
 
 // main.c: end all of our threads, which ends the program
 void program_die(void);

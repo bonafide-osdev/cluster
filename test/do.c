@@ -144,6 +144,9 @@ void step_do(places *p, step *s, cap_id *cap){
 		case step_sleep:
 			s->ok = thread_sleep(s->count);
 			break;
+		case step_move:
+			s->ok = (s->count != 0) ? move_start() : move_stop(&s->count, &s->first);
+			break;
 		case step_die:
 			printf("CLUSTERTEST: stopping, as it was asked to\n");
 			program_die();

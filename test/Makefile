@@ -1,5 +1,5 @@
 MODULE_NAME = clustertest
-C_CODE = main.c do.c tests.c
+C_CODE = main.c do.c tests.c move.c
 ASM_CODE =
 CLEAN =
 ALL_TARGETS =
