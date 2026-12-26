@@ -7,7 +7,9 @@
 
 #include "stdio.h"
 #include "stdlib.h"
+#include "unistd.h"
 #include "sys/os.h"
+#include "loader/start.h"
 
 #include "test.h"
 
@@ -60,6 +62,19 @@ static bool expect_all(cap_id from, const step *s, union message *m){
 		}
 	}
 	return true;
+}
+
+// Run a program that ends straight away, and wait until it has
+static bool run_one(cap_id *process){
+	char name[] = "showargs", *arguments[] = { name, NULL };
+	program p;
+	const program_details d = { .name = "/bfos/progs/showargs.bin", .count = 1, .arguments = arguments, .environment = environ,
+		.files = "", .directory = "/", .apart = true };
+	if(!program_run_with(&d, &p)){
+		return false;
+	}
+	*process = p.process;
+	return ipc_recv(&p.process, &p, sizeof(p), NULL, 0, true) == 0;
 }
 
 void step_do(places *p, step *s, cap_id *cap){
@@ -143,6 +158,9 @@ void step_do(places *p, step *s, cap_id *cap){
 			break;
 		case step_sleep:
 			s->ok = thread_sleep(s->count);
+			break;
+		case step_ended:
+			s->ok = run_one(place);
 			break;
 		case step_move:
 			s->ok = (s->count != 0) ? move_start((u32[3]){ s->first, s->place, s->size }) : move_stop(&s->count, &s->place, &s->first);

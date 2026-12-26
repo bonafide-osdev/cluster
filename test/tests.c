@@ -200,6 +200,28 @@ static void test_give(void){
 	DO(0, .type = step_close, .place = 2);
 }
 
+// Caps go there and back once what they're for has gone: whoever has them can still receive what was sent, and then finds that out
+static void test_gone(void){
+	for(size_t part = 0; part < 2; part++){
+		DO(part, .type = step_pair, .place = 0, .other = 1);
+		DO(part, .type = step_send, .place = 0, .first = 1, .count = 3, .size = 500);
+		DO(part, .type = step_close, .place = 0);
+		move(part, !part, 1);
+		DO(!part, .type = step_expect, .place = 1, .first = 1, .count = 3, .size = 500);
+		DO(!part, .type = step_gone, .place = 1);
+		move(!part, part, 1);
+		DO(part, .type = step_gone, .place = 1);
+		DO(part, .type = step_close, .place = 1);
+		DO(part, .type = step_ended, .place = 2);
+		DO(part, .type = step_gone, .place = 2);
+		move(part, !part, 2);
+		DO(!part, .type = step_gone, .place = 2);
+		move(!part, part, 2);
+		DO(part, .type = step_gone, .place = 2);
+		DO(part, .type = step_close, .place = 2);
+	}
+}
+
 // Both ends of a connection go in one message (from there: DO's only have room for one)
 static void test_both(u32 waiting){
 	cap_id caps[2];
@@ -394,6 +416,7 @@ static const struct {
 	{ "no room", test_full, 2 },
 	{ "a cap with messages waiting", test_waiting, 2 },
 	{ "caps in messages", test_give, 2 },
+	{ "caps for what's gone", test_gone, 2 },
 	{ "both ends", test_both_empty, 2 },
 	{ "both ends, with messages waiting", test_both_waiting, 2 },
 	{ "create_cap", test_create, 2 },

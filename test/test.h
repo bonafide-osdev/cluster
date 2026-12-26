@@ -29,6 +29,7 @@ enum step_type {
 	step_close, // destroy place
 	step_gone, // wait for its other end to be gone
 	step_sleep, // for count ms
+	step_ended, // run a program, and wait for it to end: place gets the cap for its process
 	step_move, // keep moving this program, or stop if count is 0. Mostly it's to the same machine, which holds all of its
 	           // connections, but it goes to the machines with these ids too: first, place and size (0: there isn't one).
 	           // When it's stopped it goes back to the first. Then count is how many times it was moved, place is how many of
