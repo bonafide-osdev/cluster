@@ -20,13 +20,22 @@ static volatile bool moving, stopped = true;
 static u32 moves, not_moves, others; // (others: for any other reason than that something was busy)
 static u32 machines[3]; // (the first is ours)
 static u32 away; // how many of the moves were to another machine
+static u32 slowest; // the longest that one took (or that it took to say no), in 100ths of a second
+
+#define ENOUGH 6000 // how much longer to try, if none have been to another machine (the same)
 
 bool can_move(void){
 	return process_move(US, NOBODY) == MOVE_NO_MACHINE;
 }
 
 static bool move(u32 machine){
+	u64 start, end;
+	get_time(&start);
 	const u32 got = process_move(US, machine);
+	get_time(&end);
+	if(end - start > slowest){
+		slowest = end - start;
+	}
 	if(got == MOVE_DONE){
 		moves++;
 	}else if(got == MOVE_BUSY || got == MOVE_SILENT){
@@ -41,7 +50,13 @@ static bool move(u32 machine){
 static void keep_moving(void *unused){
 	(void)unused;
 	u32 at = 0;
-	while(moving){
+	u64 asked = 0, now = 0; // when it was asked to stop
+	// (some take seconds to fail if messages are lost, so there could have been only a few, all to here)
+	while(moving || (away == 0 && now - asked < ENOUGH)){
+		get_time(&now);
+		if(moving){
+			asked = now;
+		}
 		// (that takes a second or two, so it isn't done as often)
 		const u32 to = (rand() % 3 == 0) ? (u32)rand() % 3 : at;
 		if(to == at || machines[to] == 0){
@@ -69,7 +84,7 @@ bool move_start(const u32 ids[3]){
 	for(int i = 0; i < 3; i++){
 		machines[i] = ids[i];
 	}
-	moves = away = not_moves = others = 0;
+	moves = away = not_moves = others = slowest = 0;
 	srand(ids[0]); // (so that they don't all do the same)
 	moving = true;
 	stopped = false;
@@ -82,6 +97,7 @@ bool move_stop(u32 *moved, u32 *to_others, u32 *refused){
 	while(!stopped){
 		thread_sleep(10);
 	}
+	printf("CLUSTERTEST: the slowest move took %u ms\n", (unsigned)slowest * 10);
 	*moved = moves;
 	*to_others = away;
 	*refused = not_moves;

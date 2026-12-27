@@ -447,8 +447,10 @@ static int run_moving(void){
 	wrong_count += failed ? 1 : run_all();
 	failed = false;
 	test_name = "moving";
+	bool any_failed = false;
 	for(size_t i = 0; i < part_count; i++){
 		step s = { .type = step_move };
+		failed = false; // (the others have to stop too)
 		if(i == 0){
 			step_do(&ours, &s, &came);
 		}else if(start_with(i, s, (cap_id){ 0 })){
@@ -459,8 +461,9 @@ static int run_moving(void){
 		if(!s.ok || s.count == 0 || s.place == 0){
 			wrong("it wasn't moved", i, &s);
 		}
+		any_failed = any_failed || failed;
 	}
-	return wrong_count + failed;
+	return wrong_count + any_failed;
 }
 
 int tests_run(const cap_id *others, const u32 *machines, size_t count){
