@@ -1,7 +1,7 @@
 //              ---- packet.c ----
 // this source code (making up part of the CLUSTER engine)
-// is copyright 2008 ScottNZ LTD, ALL RIGHTS RESERVED
-// this code is covered by the BGL (BFOS Global License)
+// is copyright 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
 
 // Our UDP port. (libudp waits for net's answers. We can't, as there can be something from the
 // kernel meanwhile, so this talks to net itself: see net/udp.h)

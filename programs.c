@@ -1,7 +1,7 @@
 //              ---- programs.c ----
 // this source code (making up part of the CLUSTER engine)
-// is copyright 2008 ScottNZ LTD, ALL RIGHTS RESERVED
-// this code is covered by the BGL (BFOS Global License)
+// is copyright 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
 
 // What programs ask us: about the machines, and for caps to programs on them. For that, the
 // clusters ask each other, with the cap that their kernels gave them (see net_machine_up)

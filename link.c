@@ -1,7 +1,7 @@
 //              ---- link.c ----
 // this source code (making up part of the CLUSTER engine)
-// is copyright 2008 ScottNZ LTD, ALL RIGHTS RESERVED
-// this code is covered by the BGL (BFOS Global License)
+// is copyright 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
 
 // The kernels talk to each other through us. What one says has to get to the other one, in order
 // and only once, whatever the network does. If that can't be done, the machines give up on
