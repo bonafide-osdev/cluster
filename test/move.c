@@ -22,7 +22,7 @@ static u32 machines[3]; // (the first is ours)
 static u32 away; // how many of the moves were to another machine
 static u32 slowest; // the longest that one took (or that it took to say no), in 100ths of a second
 
-#define ENOUGH 6000 // how much longer to try, if none have been to another machine (the same)
+#define ENOUGH 6000 // how much longer to try, if none have been to another machine, and to get back to ours (the same)
 
 bool can_move(void){
 	return process_move(US, NOBODY) == MOVE_NO_MACHINE;
@@ -67,13 +67,17 @@ static void keep_moving(void *unused){
 		}
 		thread_sleep(rand() % 8 * 10);
 	}
-	for(int tries = 0; at != 0 && tries < 200; tries++){
+	// (the others could still be moving, which can make this busy for seconds at a time)
+	for(get_time(&asked), now = asked; at != 0 && now - asked < ENOUGH; get_time(&now)){
 		if(move(machines[0])){
 			at = 0;
 		}
 		thread_sleep(rand() % 8 * 10);
 	}
-	others += (at != 0);
+	if(at != 0){
+		printf("CLUSTERTEST: it couldn't get back to its own machine\n");
+		others++;
+	}
 	stopped = true;
 }
 
